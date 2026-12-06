@@ -49,7 +49,7 @@ function toInt(value, fallback) {
  * - numeric fields become integers in [0, 99999], falling back to defaults
  * - each range has min <= max (swapped if reversed)
  * - duration is one of DURATIONS (default otherwise)
- * - at least one operation is enabled (addition if none)
+ * - at least one operation is enabled (all four if none, matching the server)
  */
 export function normalizeSettings(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -68,7 +68,7 @@ export function normalizeSettings(raw) {
   // Division needs a nonzero divisor; with a left range of exactly [0, 0] it
   // can never produce a problem.
   if (s.div && s.mul_left_max === 0) s.div = false;
-  if (!OPS.some((op) => s[op])) s.add = true;
+  if (!OPS.some((op) => s[op])) for (const op of OPS) s[op] = true;
 
   // Return keys in the canonical DEFAULT_SETTINGS order.
   const out = {};

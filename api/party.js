@@ -237,10 +237,13 @@ async function actionJoin(body) {
   if (Object.keys(players).length >= MAX_PLAYERS) throw new HttpError(409, 'Party is full');
   const name = cleanName(body.name);
   const now = Date.now();
+  // Join order must be strict even when two requests land in the same ms.
+  const latest = Math.max(0, ...Object.values(players).map((p) => Number(p.joinedAt) || 0));
+  const joinedAt = Math.max(now, latest + 1);
   const playerId = randomUUID();
   const token = randomUUID();
   const [, , count] = await pipeline([
-    ['HSET', k.players, playerId, JSON.stringify({ name, token, joinedAt: now })],
+    ['HSET', k.players, playerId, JSON.stringify({ name, token, joinedAt })],
     ['HSET', k.seen, playerId, now],
     ['HLEN', k.players],
     ...expireAll(k, 0),
@@ -318,7 +321,7 @@ async function actionLeave(body) {
   const ctx = await authenticate(body);
   const { meta, k, players, playerId } = ctx;
   delete players[playerId];
-  const remaining = Object.entries(players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt);
+  const remaining = Object.entries(players).sort(([ia, a], [ib, b]) => a.joinedAt - b.joinedAt || (ia < ib ? -1 : 1));
   if (remaining.length === 0) {
     const del = [k.meta, k.players, k.seen];
     if (meta.round > 0) del.push(k.scores(meta.round));
