@@ -1,0 +1,4 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/p/:code", "destination": "/index.html" }]
+}
